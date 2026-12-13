@@ -122,6 +122,9 @@ textarea { width: 100%; max-height: 120px; border: 0; outline: 0; resize: none; 
 .auth-card input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--mint); }
 .auth-submit { padding: 12px; border-radius: 11px; background: var(--accent); font-weight: 700; box-shadow: 0 6px 18px rgba(16, 214, 160, .24); }
 .auth-submit:disabled { opacity: .6; cursor: wait; }
+.auth-code-actions { display: flex; justify-content: space-between; gap: 12px; }
+.auth-code-actions button { color: #168d70; font-size: 12px; font-weight: 600; }
+.auth-code-actions button:disabled { opacity: .6; cursor: wait; }
 .auth-error { padding: 9px 11px; border-radius: 10px; background: #fff0ef; color: #a3332d; font-size: 13px; }
 .auth-footnote { margin-top: 18px; color: var(--muted); font-size: 12px; text-align: center; }
 

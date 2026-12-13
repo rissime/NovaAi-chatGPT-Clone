@@ -28,14 +28,18 @@
           Email
           <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
         </label>
-        <label>
-          Password
-          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="At least 8 characters" minlength="8" required>
+        <label id="codeField" hidden>
+          Verification code
+          <input id="otpCode" name="one-time-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" maxlength="6" pattern="[0-9]{6}">
         </label>
         <p class="auth-error" id="authError" role="alert" hidden></p>
         <button class="auth-submit" id="authSubmit" type="submit">Sign in</button>
+        <div class="auth-code-actions" id="codeActions" hidden>
+          <button type="button" id="editEmail">Use a different email</button>
+          <button type="button" id="resendCode">Resend code</button>
+        </div>
       </form>
-      <p class="auth-footnote">Your conversations are private to your account.</p>
+      <p class="auth-footnote">We’ll email you a one-time code. Your conversations are private to your account.</p>
     </div>
   </section>
 

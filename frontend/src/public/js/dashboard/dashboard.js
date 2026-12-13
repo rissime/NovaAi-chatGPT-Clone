@@ -28,6 +28,7 @@ let savedChats = readSavedChats();
 let isSending = false;
 let loadingChatId = null;
 let authMode = "login";
+let authStep = "email";
 let currentUser = null;
 
 function readSavedChats() {
@@ -104,25 +105,25 @@ function showGuest() {
 
 function setAuthMode(mode) {
   authMode = mode;
+  authStep = "email";
   const registering = mode === "register";
   $("#authTitle").textContent = registering ? "Create your account" : "Welcome back";
   $("#authCopy").textContent = registering
     ? "Create an account to save your conversations."
     : "Sign in to pick up where you left off.";
-  $("#authSubmit").textContent = registering ? "Create account" : "Sign in";
+  $("#authSubmit").textContent = registering ? "Email me a code" : "Email me a code";
   $("#nameField").hidden = !registering;
   $("#fullName").required = registering;
-  $("#password").autocomplete = registering ? "new-password" : "current-password";
+  $("#email").disabled = false;
+  $("#otpCode").value = "";
+  $("#otpCode").required = false;
+  $("#codeField").hidden = true;
+  $("#codeActions").hidden = true;
   $("#loginTab").classList.toggle("active", !registering);
   $("#registerTab").classList.toggle("active", registering);
   $("#loginTab").setAttribute("aria-selected", String(!registering));
   $("#registerTab").setAttribute("aria-selected", String(registering));
   $("#authError").hidden = true;
-}
-
-function nameParts(value) {
-  const [firstName, ...rest] = value.trim().split(/\s+/);
-  return { firstName, lastName: rest.join(" ") };
 }
 
 async function submitAuth(event) {
@@ -134,26 +135,80 @@ async function submitAuth(event) {
   try {
     const payload = {
       email: $("#email").value.trim(),
-      password: $("#password").value
+      purpose: authMode
     };
-    if (authMode === "register") {
-      if ($("#fullName").value.trim().split(/\s+/).length < 2) {
-        throw new Error("Enter both your first and last name.");
+    if (authStep === "email") {
+      if (authMode === "register") {
+        if ($("#fullName").value.trim().split(/\s+/).length < 2) {
+          throw new Error("Enter both your first and last name.");
+        }
+        payload.fullName = $("#fullName").value.trim();
       }
-      payload.fullName = nameParts($("#fullName").value);
+      const data = await request("/api/auth/send-otp", {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      authStep = "code";
+      $("#authTitle").textContent = "Check your email";
+      $("#authCopy").textContent = data.message;
+      $("#email").disabled = true;
+      $("#otpCode").required = true;
+      $("#codeField").hidden = false;
+      $("#codeActions").hidden = false;
+      $("#authSubmit").textContent = authMode === "register" ? "Verify & create account" : "Verify & sign in";
+      $("#otpCode").focus();
+    } else {
+      payload.code = $("#otpCode").value.trim();
+      const data = await request("/api/auth/verify-otp", {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      showDashboard(data);
+      $("#authForm").reset();
     }
-    const data = await request(`/api/auth/${authMode}`, {
-      method: "POST",
-      body: JSON.stringify(payload)
-    });
-    showDashboard(data);
-    $("#authForm").reset();
   } catch (err) {
     error.textContent = err.message;
     error.hidden = false;
   } finally {
     submit.disabled = false;
   }
+}
+
+async function resendOtp() {
+  const payload = {
+    email: $("#email").value.trim(),
+    purpose: authMode
+  };
+  if (authMode === "register") payload.fullName = $("#fullName").value.trim();
+  $("#authError").hidden = true;
+  $("#resendCode").disabled = true;
+  try {
+    const data = await request("/api/auth/send-otp", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    $("#authCopy").textContent = data.message;
+  } catch (error) {
+    $("#authError").textContent = error.message;
+    $("#authError").hidden = false;
+  } finally {
+    $("#resendCode").disabled = false;
+  }
+}
+
+function editAuthEmail() {
+  authStep = "email";
+  $("#authTitle").textContent = authMode === "register" ? "Create your account" : "Welcome back";
+  $("#authCopy").textContent = authMode === "register"
+    ? "Create an account to save your conversations."
+    : "Sign in to pick up where you left off.";
+  $("#authSubmit").textContent = "Email me a code";
+  $("#email").disabled = false;
+  $("#otpCode").required = false;
+  $("#codeField").hidden = true;
+  $("#codeActions").hidden = true;
+  $("#authError").hidden = true;
+  $("#email").focus();
 }
 
 function chatId(chat) {
@@ -410,6 +465,8 @@ $("#authScreen").onclick = (event) => {
   if (event.target === $("#authScreen")) $("#authScreen").hidden = true;
 };
 $("#authForm").addEventListener("submit", submitAuth);
+$("#resendCode").onclick = resendOtp;
+$("#editEmail").onclick = editAuthEmail;
 document.addEventListener("click", (event) => {
   const trigger = event.target.closest("[data-menu]");
   const menu = trigger && document.getElementById(trigger.dataset.menu);
